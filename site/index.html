@@ -127,7 +127,7 @@ td .badge{white-space:nowrap}
 
 <section id="mkt"><h2>Markt</h2><div id="mktbody"></div></section>
 <section id="plansec"><h2>Orderzettel</h2>
-<p class="mut small" style="margin:0 0 10px">Für den nächsten Handelstag: was du nach den Minervini-Regeln verkaufen und kaufen sollst, dazu die Stop- und Limit-Orders für deine offenen Positionen. Grundlage sind die letzten Schlusskurse, bei Live-Kursen die aktuellen.</p>
+<p class="mut small" style="margin:0 0 10px">Einmal pro Woche: Der Zettel rechnet mit den Schlusskursen vom Freitag und gilt für den Montag danach zur Börseneröffnung. Das gilt für Käufe, Verkäufe und den Aktientausch. Stop-Loss und Verkaufsstufen laufen als feste Aufträge im Markt. Das hält die Zahl der Trades niedrig.</p>
 <div id="plan"></div></section>
 <section id="depotsec"><h2>Depot</h2>
 <p id="dsum" class="sum"></p>
@@ -149,6 +149,7 @@ td .badge{white-space:nowrap}
 <div class="row"><button id="hsave" class="pri">Position speichern</button></div>
 <p id="hmsg" class="mut small" role="status" style="margin:10px 0 0"></p></details>
 <p class="mut small" style="margin:12px 0 0">Rot: Kursbedingung des Templates verletzt, Stop-Loss oder letzte Verkaufsstufe erreicht. Gelb: Verkaufsstufe erreicht, Teilverkauf fällig. Grün: alles in Ordnung. Tippe auf eine Zeile, um die Position zu ändern.</p></section>
+<section id="jrsec"><h2>Journal</h2><div id="jr"></div></section>
 <section id="ranksec" hidden><h2>Rangliste</h2>
 <p class="mut small" style="margin:0 0 12px">Die 15 besten Aktien deiner geladenen Liste nach Minervini. Tippe auf eine Zeile, dann zeigt die App unten alle Daten der Aktie.</p>
 <div id="ranks" class="rkgrid"></div></section>
@@ -164,7 +165,13 @@ td .badge{white-space:nowrap}
 <label>Tausch ab Score-Vorsprung (Punkte)<input id="sw" type="number" inputmode="numeric" min="0"></label>
 <label>Gewinner behalten ab (% Gewinn)<input id="sk" type="number" inputmode="decimal" min="0"></label>
 <label>Stop-Methode<select id="sm"><option value="fix">Fest (% unter Einstieg)</option><option value="trail">Trailing (% unter dem Hoch seit Einstieg)</option><option value="ma50">Unter der 50-Tage-Linie</option></select></label>
+<label>Tausch: höchstens … pro Woche (0 = kein Tausch)<input id="sn" type="number" inputmode="numeric" min="0"></label>
+<label>Tausch erst nach … Wochen im Depot<input id="sh" type="number" inputmode="numeric" min="0"></label>
+<label>Break-even-Regel (Stop auf Einstieg ab +2R)<select id="be"><option value="1">An</option><option value="0">Aus</option></select></label>
+<label>Risiko nach Marktampel<select id="pe"><option value="0">Aus (Ampel warnt nur)</option><option value="1">Gelb: halbes Risiko, Rot: kein Kauf</option></select></label>
+<label>Fundamentaldaten als Kaufbedingung<select id="fg"><option value="0">Nur anzeigen</option><option value="1">Pflicht: EPS und Umsatz im Quartal mindestens +25 %</option></select></label>
 </div>
+<p id="rkw" class="small" style="color:var(--warn);margin:8px 0 0" hidden></p>
 <p class="mut small" style="margin:0">Live-Kurse für dein Depot kommen von Finnhub. Dafür legst du auf finnhub.io ein kostenloses Konto an und trägst den „API Key“ hier ein. Er bleibt nur in diesem Browser und ist nicht in der Depot-Sicherung enthalten. Ohne Schlüssel gelten die Schlusskurse. Alle Kurse und Beträge werden in USD und in EUR gezeigt. Der Wechselkurs ist ein fester Wert, den du selbst nachführst (Stand 26.10.2026: etwa 1,12). Mit der GitHub-Automatik wird er täglich gesetzt.</p></section>
 
 <section><h2>Filter und Kennzahlen</h2>
@@ -212,7 +219,10 @@ td .badge{white-space:nowrap}
 <p>Marktampel: Die App zählt unter allen geladenen Aktien, wie viele über ihrer 200- und 50-Tage-Linie schließen. Grün: mindestens der eingestellte Anteil über der 200-Tage-Linie (Standard 60 %) und mindestens 50 % über der 50-Tage-Linie. Rot: weniger als der eingestellte Anteil (Standard 45 %) über der 200-Tage-Linie oder weniger als 35 % über der 50-Tage-Linie. Sonst Gelb. Das ist die Breite deiner Liste und kein Index, die Schwellen sind meine Richtwerte. Die Ampel sperrt keine Kandidaten, sie warnt nur.</p>
 <p>Sektor: Mit den automatischen Kursdaten kommt der Sektor je Aktie aus den Indexlisten (GICS, bei Nasdaq-Werten gegebenenfalls näherungsweise). Er steht oben auf jeder Karte, im Orderzettel und in der Depotliste, und die Liste lässt sich nach Sektor sortieren. Quellen in dieser Reihenfolge: Indexliste, Datei universe/sectors.csv im Repository, Yahoo Finance (Yahoo-Namen werden den GICS-Sektoren zugeordnet, einzelne Werte können deshalb vom GICS-Wert abweichen). „Unbekannt“ heißt, dass keine der Quellen einen Sektor lieferte.</p>
 <p>Rangliste: Top 15 über alle geladenen Aktien (die abgewählten Indizes zählen nicht mit). Aufgenommen werden nur Aktien, die das Trend Template voll erfüllen (Kriterien 1 bis 7 und RS-Rating mindestens so hoch wie eingestellt, neu oder schon länger erfüllt), sortiert nach dem Stärke-Score (60 % RS-Rating, 40 % Nähe zum 52-Wochen-Hoch), bei Gleichstand nach RS-Rating, dann kleinerem Abstand zum Hoch. Die Liste ist eine Rangfolge und keine Kaufempfehlung.</p>
-<p>Orderzettel: Die Tabelle oben zeigt, was beim nächsten Handelstag zu tun ist. „Verkaufen“ steht für Positionen mit Stop-Loss, verletztem Template oder letzter Verkaufsstufe (gesamte Restposition), „Teilverkauf“ für eine erreichte Verkaufsstufe. „Kaufen“ nimmt die Kaufkandidaten (Template neu erfüllt, RS ab Mindestwert) in der Reihenfolge des Stärke-Scores, mit der Stückzahl aus der Positionsgröße. Die Käufe rechnen mit den freien Plätzen (Max. Positionen) und dem freien Geld, das die Verkäufe freigeben. Unten stehen die Aufträge für die Positionen, die du behältst: die Stop-Order mit der Marke aus deiner Stop-Methode und die nächste Verkaufsstufe als Limit-Order. „Erledigt“ trägt die Ausführung ins Depot ein (Verkauf: Stück als verkauft, Kauf: neue Position zum angezeigten Kurs). Die Ampel des Marktes sperrt nichts, sie warnt nur. Keine Anlageberatung.</p>
+<p>Orderzettel: Die Tabelle oben zeigt, was am nächsten Montag zur Börseneröffnung zu tun ist, gerechnet mit den Schlusskursen vom Freitag davor. „Verkaufen“ steht für Positionen mit Stop-Loss, verletztem Template oder letzter Verkaufsstufe (gesamte Restposition), „Teilverkauf“ für eine erreichte Verkaufsstufe. „Kaufen“ nimmt die Kaufkandidaten (Template neu erfüllt, RS ab Mindestwert) in der Reihenfolge des Stärke-Scores, mit der Stückzahl aus der Positionsgröße. Die Käufe rechnen mit den freien Plätzen (Max. Positionen) und dem freien Geld, das die Verkäufe freigeben. Unten stehen die Aufträge für die Positionen, die du behältst: die Stop-Order mit der Marke aus deiner Stop-Methode und die nächste Verkaufsstufe als Limit-Order. „Erledigt“ trägt die Ausführung ins Depot ein (Verkauf: Stück als verkauft, Kauf: neue Position zum angezeigten Kurs). Die Ampel des Marktes sperrt nichts, sie warnt nur. Keine Anlageberatung.</p>
+<p>Wochenablauf: Der Orderzettel entsteht einmal pro Woche aus den Schlusskursen vom Freitag (fehlt der Freitag wegen eines Feiertags, zählt der letzte Handelstag der Woche) und gilt für den Montag danach zur Börseneröffnung. Käufe, Verkäufe, Teilverkäufe und der Aktientausch laufen alle zu diesem Termin. Stop-Loss und Verkaufsstufen sind feste Aufträge, die laufend im Markt liegen. Kurse nach dem Freitag, auch Live-Kurse, fließen erst in den nächsten Zettel ein. Das Depot, die Ergebnisliste und die Rangliste zeigen weiter die jeweils neuesten Kurse.</p>
+<p>Weniger Trades: Getauscht wird nur montags, höchstens so oft pro Woche wie eingestellt (Standard 1), erst wenn die Position seit der eingestellten Zahl an Wochen im Depot liegt (Standard 4, ohne Einstiegsdatum gilt keine Sperre) und nur bei den Bedingungen aus der Tausch-Empfehlung. Ein Tausch ist ein Verkauf der schwächeren und ein Kauf der stärkeren Aktie im selben Zettel. Das Feld „Verkaufsaktie eintragen“ im Depot rechnet mit denselben Wochenkursen und Regeln.</p>
+<p>Abgleich mit den Minervini-Regeln: Enthalten sind das Trend Template mit allen sieben Kriterien und RS-Rating, die Positionsgröße nach Risiko (üblich 0,5 bis 2,5 % des Depots, höchstens 25 % je Position), der feste Stop, der Trailing-Stop und der Stop an der 50-Tage-Linie, die Break-even-Regel (erreicht eine Position +2R, also den doppelten Stop-Abstand als Gewinn, steht der Stop mindestens auf dem Einstiegskurs), die Marktampel mit Wahl „Risiko nach Marktampel“ (Gelb halbes Risiko, Rot kein Kauf, Minervinis schrittweise Steigerung des Einsatzes), die Fundamentaldaten (EPS und Umsatz im Quartal gegenüber dem Vorjahresquartal mindestens +25 %, Beschleunigung, steigende Marge, 3-Jahres-Wachstum mindestens 15 %, Überraschungen, Code 33), die Konsolidierung mit Pivot als Näherung aus Schlusskursen und das Journal mit Trefferquote, durchschnittlichem Gewinn und Verlust, größtem Gewinn und Verlust und Haltedauer. Die Fundamentaldaten holt die Automatik von Yahoo Finance nur für Aktien nahe am Trend Template. Fehlen sie, sperrt die App nichts. Mit „Pflicht“ unter Depot und Risiko werden Aktien ohne ausreichendes Wachstum zu Nicht-Kandidaten. Nicht enthalten sind Setups wie Cup Completion Cheat, Power Play oder Squat, der Verkauf in Stärke (Klimax-Signale, Lücken) und der ATR-Test für den Stop, weil dafür Tageshoch, Tagestief und Volumenverlauf fehlen. Ob Volumen vor dem Ausbruch austrocknet, prüfst du im Chart.</p>
 <p>Ausbruchssignal: Kriterien 1 bis 7 erfüllt, der Kurs liegt höchstens den eingestellten Abstand (Standard 5 %) unter dem 52-Wochen-Hoch und das Tagesvolumen ist mindestens so hoch wie eingestellt (Standard 1,4-mal Ø). Dafür braucht die App das Blatt „Tagesaktuell“.</p>
 <p>Stop-Methoden: „Fest“ liegt den eingestellten Prozentsatz unter dem Einstiegskurs. „Trailing“ liegt denselben Prozentsatz unter dem höchsten Schlusskurs seit dem Einstiegsdatum, nie tiefer als der feste Stop. „50-Tage-Linie“ nutzt die 50-Tage-Linie als Stop, nie tiefer als der feste Stop. Die Positionsgröße beim Kauf rechnet immer mit dem festen Stop.</p></details>
 <p>Stärke-Score (0 bis 100): 60 % RS-Rating plus 40 % Nähe zum 52-Wochen-Hoch (am Hoch 100 Punkte, 25 % darunter 0 Punkte). Tausch-Empfehlung: Ein neuer Kaufkandidat (7 von 7 Kriterien, neu erfüllt, RS ab Mindestwert) ersetzt die schwächste Depotposition, wenn sein Score mindestens den eingestellten Vorsprung höher liegt, sein RS-Rating mindestens 10 Punkte höher ist und die Depotposition nicht schon ein Verkaufssignal hat. Positionen mit mindestens dem eingestellten Gewinn bleiben im Depot, solange ihr Template hält (Gewinner laufen lassen).</p>
@@ -223,7 +233,7 @@ td .badge{white-space:nowrap}
 const $=s=>document.querySelector(s),K='mvn1';
 let S={cfg:{eq:50000,risk:1.25,stop:7.5,max:25},items:[]};
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-S.cfg=Object.assign({eq:50000,risk:1.25,stop:7.5,max:25,np:10,sellTxt:'25:10, 35:20, 45:30, 60:40, 100:100',base:'rest',rsm:80,nw:5,vh:1000000,vl:400000,mg:60,mr:45,bo:5,bv:1.4,sm:'fix',fx:1.12,sw:15,sk:20},S.cfg);
+S.cfg=Object.assign({eq:50000,risk:1.25,stop:7.5,max:25,np:10,sellTxt:'25:10, 35:20, 45:30, 60:40, 100:100',base:'rest',rsm:80,nw:5,vh:1000000,vl:400000,mg:60,mr:45,bo:5,bv:1.4,sm:'fix',fx:1.12,sw:15,sk:20,sn:1,sh:4,be:1,pe:0,fg:0},S.cfg);
 ['mo','mf','mt','mx','mp','lq','sz','rp','cap','bd','bx','fp','sx'].forEach(k=>{delete S.cfg[k]});
 S.hold=S.hold||{};
 S.sort=Object.assign({k:'std',d:1},S.sort);
@@ -284,6 +294,42 @@ function parse(t){
 
 const sma=(a,n,off=0)=>{const e=a.length-off;if(e<n)return null;let s=0;for(let i=e-n;i<e;i++)s+=a[i];return s/n};
 
+// Fundamentaldaten (aus der GitHub-Automatik, Feld it.fu): true = Mindestwerte erreicht, false = verfehlt, null = keine Daten
+function fundOK(it){
+  const f=it.fu;if(!f||(f.eq==null&&f.rq==null))return null;
+  return (f.eq==null||f.eq>=25)&&(f.rq==null||f.rq>=25);
+}
+function fundLine(it){
+  const f=it.fu;
+  if(!f)return '<div class="small mut" style="margin-top:4px">Fundamentaldaten: keine abgerufen (die Automatik holt sie nur für Aktien nahe am Trend Template).</div>';
+  const mk=(lab,v,ok)=>v==null?'':'<span style="white-space:nowrap">'+lab+' '+(ok==null?'':'<b style="color:'+(ok?'var(--ok)':'var(--bad)')+'">'+(ok?'✓':'✗')+'</b>')+'</span>';
+  const pc=v=>(v>=0?'+':'')+f1(v)+' %';
+  const parts=[
+    f.eq!=null?mk('EPS Quartal '+pc(f.eq),1,f.eq>=25):'',
+    f.rq!=null?mk('Umsatz Quartal '+pc(f.rq),1,f.rq>=25):'',
+    f.ea!=null?mk('EPS beschleunigt',1,f.ea):'',
+    f.ra!=null?mk('Umsatz beschleunigt',1,f.ra):'',
+    f.mg!=null?mk('Marge steigt',1,f.mg):'',
+    f.ey!=null?mk('EPS 3 J. p. a. '+pc(f.ey),1,f.ey>=15):'',
+    f.ry!=null?mk('Umsatz 3 J. p. a. '+pc(f.ry),1,f.ry>=15):'',
+    f.sp!=null?mk('Überraschung '+f.sp+' von 4',1,f.sp>=2):'',
+    f.c33?'<b style="color:var(--ok)">Code 33 ✓</b>':''
+  ].filter(Boolean);
+  return '<div class="small" style="margin-top:4px"><b>Fundamentaldaten</b>'+(f.q?' (Quartal '+esc(f.q)+')':'')+': '+(parts.length?parts.join(' · '):'<span class="mut">unvollständig</span>')+'</div>';
+}
+// Konsolidierung (VCP-Näherung aus Schlusskursen): drei Zeitfenster zu je 20 Handelstagen, jedes enger als das davor
+function vcpInfo(it){
+  const c=it.c,n=c.length;if(n<80)return null;
+  const rg=(a,b)=>{const q=c.slice(n-b,n-a),mx=Math.max(...q),mn=Math.min(...q);return (mx-mn)/mx*100};
+  const w=[rg(40,60),rg(20,40),rg(0,20)],pv=Math.max(...c.slice(-30));
+  return {w,ok:w[0]>w[1]&&w[1]>w[2]&&w[2]<=10,pv};
+}
+function vcpLine(it,r){
+  if(!r.t.slice(0,7).every(x=>x[1]===true))return '';
+  const v=vcpInfo(it);if(!v)return '';
+  const q=x=>f1(x)+' %';
+  return `<div class="small" style="margin-top:4px"><b>Konsolidierung</b> (Näherung aus Schlusskursen, 3 × 20 Tage): ${v.w.map(q).join(' → ')} ${v.ok?'<b style="color:var(--ok)">✓ enger werdend</b>':'<span class="mut">nicht enger werdend</span>'} · Pivot ca. ${px(v.pv)} (höchster Schluss der letzten 30 Tage). Kauf erst bei Ausbruch über den Pivot mit deutlich mehr Volumen.</div>`;
+}
 function calc(it){
   const c=it.c,dq=it.dq&&it.dq.ok?it.dq:null,lv=LIVE.p[it.t],p=lv&&lv.p>0?lv.p:dq?dq.p:c[c.length-1],w=Math.min(252,c.length);
   const s50=sma(c,50),s150=sma(c,150),s200=sma(c,200),s200p=sma(c,200,22);
@@ -299,19 +345,21 @@ function calc(it){
     ['RS-Rating mindestens '+M+(rs==null?'':it.rs==null?' (automatisch: '+rs+')':' ('+rs+')'),rs==null?null:rs>=M]
   ];
   const cnt=t.filter(x=>x[1]===true).length,all7=t.slice(0,7).every(x=>x[1]===true);
-  const fr=nw<=0||(age!=null&&age<=nw),st=all7&&rs!=null&&rs>=M?(fr?'ok':'old'):all7&&rs==null?'rs':'no';
+  const fr=nw<=0||(age!=null&&age<=nw);
+  let st=all7&&rs!=null&&rs>=M?(fr?'ok':'old'):all7&&rs==null?'rs':'no';
+  if(st==='ok'&&S.cfg.fg&&fundOK(it)===false)st='fu';
   const dist=hi>0?(hi-p)/hi*100:null,rel=dq&&dq.vol>0&&dq.avg>0?dq.vol/dq.avg:null,bo=all7&&dist!=null&&dist<=(S.cfg.bo??5)&&rel!=null&&rel>=(S.cfg.bv??1.4);
-  return {p,s50,s150,s200,hi,lo,t,cnt,st,rs,dist,rel,bo,rank:st==='ok'?3:st==='old'?2:st==='rs'?1:0};
+  return {p,s50,s150,s200,hi,lo,t,cnt,st,rs,dist,rel,bo,rank:st==='ok'?3:st==='old'||st==='fu'?2:st==='rs'?1:0};
 }
 
 // Positionsgröße nach Risiko pro Trade: Stück = Depot × Risiko % ÷ (Einstieg × Stop %), begrenzt auf die maximale Position.
 function size(it,p){
   const {eq,risk,stop,max}=S.cfg;
   if(!(eq>0&&risk>0&&stop>0&&max>0))return null;
-  const en=it.en||p,rps=en*stop/100;
-  const byRisk=Math.floor(eq*risk/100/rps),byMax=Math.floor(eq*max/100/en);
+  const en=it.en||p,rps=en*stop/100,mf=S.cfg.pe?(S.mkt===2?0:S.mkt===1?.5:1):1;
+  const byRisk=Math.floor(eq*risk*mf/100/rps),byMax=Math.floor(eq*max/100/en);
   const sh=Math.max(0,Math.min(byRisk,byMax)),pos=sh*en;
-  return {en,sh,pos,pct:pos/eq*100,rk:sh*rps,rkp:sh*rps/eq*100,sl:en-rps,cap:byMax<byRisk};
+  return {en,sh,pos,pct:pos/eq*100,rk:sh*rps,rkp:sh*rps/eq*100,sl:en-rps,cap:byMax<byRisk,mk:mf<1,mf};
 }
 const f1=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1,minimumFractionDigits:1});
 let SC={};
@@ -430,13 +478,14 @@ function renderRanks(res0){
   const sec=$('#ranksec'),el=$('#ranks');
   sec.hidden=!res0.length;
   if(!res0.length){el.innerHTML='';return}
-  const mn=res0.filter(x=>x.r.st==='ok'||x.r.st==='old').map(x=>({x,sc:scoreOf(x.r)})).filter(a=>a.sc!=null)
+  const mn=res0.filter(x=>x.r.st==='ok'||x.r.st==='old'||x.r.st==='fu').map(x=>({x,sc:scoreOf(x.r)})).filter(a=>a.sc!=null)
     .sort((u,v)=>v.sc-u.sc||v.x.r.rs-u.x.r.rs||u.x.r.dist-v.x.r.dist||(u.x.it.t<v.x.it.t?-1:1));
   const chip=x=>{
     const it=x.it,r=x.r;
     if(S.hold[it.t])return '<span class="badge">Im Depot</span>';
     if(r.st==='ok')return '<span class="badge ok">Kaufkandidat</span>';
     if(r.st==='old')return '<span class="badge">Template ✓, nicht neu</span>';
+    if(r.st==='fu')return '<span class="badge">Fundamentaldaten schwach</span>';
     return '<span class="badge">Template '+r.cnt+' von 8</span>';
   };
   const row=(i,x,main,lab,l2)=>{
@@ -456,27 +505,36 @@ $('#ranks').addEventListener('click',e=>{
   const pk=e.target.closest('[data-pick]');if(!pk)return;
   e.preventDefault();$('#q').value=pk.dataset.pick;renderSearch();$('#srch').scrollIntoView({behavior:'smooth',block:'start'});
 });
-let SWAPS={},SWC=[];
+let SWAPS={},SWC=[],WK={W:null,res:[],rows:[],cands:[],BP:null};
 const swapCands=res=>res.filter(x=>x.r.st==='ok'&&!S.hold[x.it.t]).map(x=>({it:x.it,r:x.r,sc:scoreOf(x.r)})).filter(c=>c.sc!=null).sort((a,b)=>b.sc-a.sc);
 const swapBetter=(c,sc,rs)=>c.sc-sc>=(S.cfg.sw??15)&&c.r.rs-(rs??0)>=10;
-function swapPlan(res){
+function swapPlan(res,refDay){
   const M=S.cfg.sw??15,K=S.cfg.sk??20,out={};
   const hs=depotRows().filter(x=>x.lv<2&&x.r&&x.pl).map(x=>({x,sc:scoreOf(x.r),g:x.pl.g})).filter(h=>h.sc!=null&&h.g<K).sort((a,b)=>a.sc-b.sc);
   const cs=SWC=swapCands(res);
   const used=new Set();
   for(const c of cs){
     const h=hs.find(h=>!used.has(h.x.h.t)&&swapBetter(c,h.sc,h.x.r.rs));
-    if(h){used.add(h.x.h.t);out[h.x.h.t]={c,sc:h.sc,g:h.g,rs:h.x.r.rs}}
+    if(h){used.add(h.x.h.t);out[h.x.h.t]={c,sc:h.sc,g:h.g,rs:h.x.r.rs,ed:h.x.h.ed||null}}
   }
+  // Wochenregeln: höchstens sn Tausch pro Woche, Position mindestens sh Wochen im Depot
+  const maxN=Math.max(0,Math.floor(S.cfg.sn??1)),minW=Math.max(0,S.cfg.sh??4);let n=0;
+  Object.entries(out).sort((a,b)=>(b[1].c.sc-b[1].sc)-(a[1].c.sc-a[1].sc)).forEach(([t,w])=>{
+    const dh=w.ed!=null?refDay-w.ed:null;
+    if(maxN<1)w.why='der Tausch ist in den Einstellungen ausgeschaltet';
+    else if(dh!=null&&dh<minW*7)w.why='erst seit '+Math.max(0,dh)+' Tagen im Depot, Tausch frühestens nach '+minW+' Wochen';
+    else if(n>=maxN)w.why='diese Woche ist schon '+(maxN===1?'ein Tausch':maxN+' Tausche')+' geplant';
+    else{w.go=true;n++}
+  });
   return out;
 }
 function renderSwapQ(){
   const el=$('#sres');if(!el)return;
   const q=$('#sq').value.trim();
-  if(!q){el.innerHTML='<p class="mut small" style="margin:0">Trage den Ticker der Aktie ein, die du verkaufen willst. Die App nennt dir, welche neue Aktie du dafür aufnehmen solltest. Sie prüft dabei nach denselben Regeln wie der Hinweis „Tausch prüfen“ in der Depotliste.</p>';return}
+  if(!q){el.innerHTML='<p class="mut small" style="margin:0">Trage den Ticker der Aktie ein, die du verkaufen willst. Die App nennt dir, welche neue Aktie du dafür aufnehmen solltest. Sie prüft dabei nach denselben Regeln und mit denselben Wochenkursen wie der Tausch im Orderzettel.</p>';return}
   const u=normT(q),it=S.items.find(x=>normT(x.t)===u);
   if(!it){el.innerHTML='<p class="mut small" style="margin:0">Keine geladene Aktie mit dem Ticker „'+esc(q)+'“ gefunden.</p>';return}
-  const d=depotRows().find(x=>x.h.t===it.t&&x.r),r=d?d.r:calc(it),sc=scoreOf(r),K=S.cfg.sk??20,M=S.cfg.sw??15;
+  const d=WK.rows.find(x=>x.h.t===it.t&&x.r),wr=WK.res.find(x=>x.it.t===it.t),r=d?d.r:wr?wr.r:calc(it),sc=scoreOf(r),K=S.cfg.sk??20,M=S.cfg.sw??15;
   const cs=SWC.filter(c=>c.it.t!==it.t),good=sc==null?[]:cs.filter(c=>swapBetter(c,sc,r.rs)),plan=SWAPS[it.t];
   if(plan){const i=good.findIndex(c=>c.it.t===plan.c.it.t);if(i>0)good.unshift(good.splice(i,1)[0])}
   const list=(good.length?good:cs).slice(0,3),notes=[];
@@ -485,8 +543,9 @@ function renderSwapQ(){
   if(sc==null)notes.push('Für diese Aktie gibt es keinen Stärke-Score (RS-Rating fehlt), deshalb ist kein Vergleich möglich.');
   if(d&&d.pl.g>=K)notes.push(`Die Position liegt mit +${f2(d.pl.g)} % über der Gewinnschwelle von ${K} %. Der automatische Tausch-Hinweis bleibt deshalb aus (Gewinne laufen lassen). Die Liste unten zeigt trotzdem die Kandidaten.`);
   if(d&&d.lv>=2)notes.push('Die Position ist laut Regeln Rot. Ein Tausch-Hinweis erscheint bei roten Positionen nicht, der Verkauf ergibt sich aus den Verkaufsregeln.');
-  if(plan&&good.length&&good[0].it.t===plan.c.it.t)notes.push('Der erste Vorschlag ist derselbe wie der Hinweis „Tausch prüfen“ in der Depotliste.');
-  else if(sc!=null&&!plan&&good.length&&d&&d.lv<2&&d.pl.g<K)notes.push('In der Depotliste steht für diese Aktie kein Hinweis, weil die Kandidaten dort bereits einer schwächeren Position zugeordnet sind.');
+  if(plan&&good.length&&good[0].it.t===plan.c.it.t)notes.push(plan.go?'Der erste Vorschlag ist derselbe wie der Tausch im Orderzettel für Montag.':'Der erste Vorschlag ist derselbe wie der Tausch-Kandidat in der Depotliste, aber '+plan.why+'.');
+  else if(sc!=null&&!plan&&good.length&&d&&d.lv<2&&d.pl.g<K)notes.push('In der Depotliste steht für diese Aktie kein Tausch, weil die Kandidaten dort bereits einer schwächeren Position zugeordnet sind.');
+  if(WK.W)notes.push('Grundlage sind die Schlusskurse vom '+dFmt(WK.W.ref)+'. Getauscht wird am '+dFmt(WK.W.mon)+' zur Börseneröffnung.');
   if(!list.length)h+='<div class="mut small" style="margin-top:6px">Es gibt aktuell keinen neuen Kaufkandidaten (Kriterien neu erfüllt, RS ab '+(S.cfg.rsm||80)+').</div>';
   else{
     h+=`<div style="margin-top:6px">${good.length?'<b>Vorschlag: stattdessen aufnehmen</b>':'<span style="color:var(--warn)"><b>Kein Kandidat überschreitet die Tauschschwelle</b></span> (mindestens +'+M+' Score und +10 RS gegenüber der Verkaufsaktie). Stärkste neue Kandidaten zur Information'}</div><ol>`+list.map(c=>{
@@ -496,7 +555,8 @@ function renderSwapQ(){
   if(notes.length)h+='<p class="mut small" style="margin:8px 0 0">'+notes.map(esc).join(' ')+'</p>';
   el.innerHTML=h;
 }
-const swapTxt=(t,w)=>`⇄ Tausch prüfen: ${tkn(w.c.it.t)} (Score ${w.c.sc}, RS ${w.c.r.rs}, neu erfüllt) ist deutlich stärker als ${esc(t)} (Score ${w.sc}, RS ${w.rs??'–'}, ${w.g>=0?'+':''}${f2(w.g)} % seit Einstieg).`;
+const dKurz=d=>new Date(d*864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
+const swapTxt=(t,w)=>`⇄ ${w.go?'Tausch am Montag'+(WK.W?' ('+dKurz(WK.W.mon)+')':'')+' zur Börseneröffnung':'Tausch-Kandidat, diese Woche nicht ('+esc(w.why)+')'}: ${tkn(w.c.it.t)} (Score ${w.c.sc}, RS ${w.c.r.rs}, neu erfüllt) statt ${esc(t)} (Score ${w.sc}, RS ${w.rs??'–'}, ${w.g>=0?'+':''}${f2(w.g)} % seit Einstieg).`;
 const nameOf=it=>it.nm||NAMES[normT(it.t)]||'';
 function findStocks(q){
   q=q.trim();if(!q)return [];
@@ -532,13 +592,14 @@ function autoRS(){
   return N;
 }
 function stopLvl(it,p){
-  const fix=it.en*(1-S.cfg.stop/100),m=S.cfg.sm||'fix';
-  if(m==='ma50'){const s=sma(it.c,50);if(s)return {lvl:Math.max(fix,s),txt:'50-Tage-Linie'}}
-  if(m==='trail'&&it.ed&&it.dd){
-    const i0=it.dd.findIndex(d=>d>=it.ed),pk=Math.max(p,...(i0<0?[]:it.c.slice(i0)));
-    return {lvl:Math.max(fix,pk*(1-S.cfg.stop/100)),txt:'Trailing-Stop vom Hoch '+f2(pk)};
-  }
-  return {lvl:fix,txt:'fix',miss:m==='trail'};
+  const fix=it.en*(1-S.cfg.stop/100),m=S.cfg.sm||'fix',rr=S.cfg.stop/100;
+  let r=null,pk=p;
+  if(it.ed&&it.dd){const i0=it.dd.findIndex(d=>d>=it.ed);if(i0>=0)pk=Math.max(p,...it.c.slice(i0))}
+  if(m==='ma50'){const s=sma(it.c,50);if(s)r={lvl:Math.max(fix,s),txt:'50-Tage-Linie'}}
+  else if(m==='trail'&&it.ed&&it.dd)r={lvl:Math.max(fix,pk*(1-rr)),txt:'Trailing-Stop vom Hoch '+f2(pk)};
+  if(!r)r={lvl:fix,txt:'fix',miss:m==='trail'};
+  if((S.cfg.be??1)&&it.en>0&&rr>0&&pk>=it.en*(1+2*rr)&&r.lvl<it.en)r={lvl:it.en,txt:(r.txt==='fix'?'':r.txt+', ')+'Break-even (+2R erreicht)',miss:r.miss};
+  return r;
 }
 function levels(){return String(S.cfg.sellTxt||'').split(/[;\n]+|,\s+/).map(s=>s.split(':').map(x=>parseFloat(x.replace(',','.')))).filter(a=>a.length===2&&a[0]>0&&a[1]>0&&a[1]<=100).sort((a,b)=>a[0]-b[0])}
 function calcPlan(it,p){
@@ -655,19 +716,19 @@ function syncDaily(){
 function peLine(it){const d=it.dq&&it.dq.ok?it.dq:null;if(!d)return '';return `<div class="small mut" style="margin-top:4px">KGV: ${d.pe>0?f2(d.pe):'nicht verfügbar'}</div>`}
 function card(it,r){
   const z=r.st==='no'?null:size(it,r.p);
-  const badge=S.hold[it.t]?['','Im Depot']:r.st==='ok'?['ok','Kaufkandidat: neu, RS ab '+(S.cfg.rsm||80)]:r.st==='old'?['rs','Erfüllt, aber nicht neu']:r.st==='rs'?['rs','7 von 7 – RS-Rating fehlt']:['','Nicht erfüllt ('+r.cnt+' von 8)'];
+  const badge=S.hold[it.t]?['','Im Depot']:r.st==='ok'?['ok','Kaufkandidat: neu, RS ab '+(S.cfg.rsm||80)]:r.st==='old'?['rs','Erfüllt, aber nicht neu']:r.st==='fu'?['rs','Neu erfüllt, Fundamentaldaten schwach']:r.st==='rs'?['rs','7 von 7 – RS-Rating fehlt']:['','Nicht erfüllt ('+r.cnt+' von 8)'];
   const ic=v=>v===true?'<span class="t">✓</span>':v===false?'<span class="f">✗</span>':'<span class="n">–</span>';
   let sz='';
   if(r.st==='ok'||r.st==='rs'){
-    sz=z?(z.sh<1?'<div class="size w">Bei diesen Einstellungen ist keine ganze Aktie möglich. Erhöhe das Risiko oder die Positionsgrenze.</div>':
+    sz=z?(z.sh<1?'<div class="size w">'+(z.mk?'Marktampel Rot: Laut Einstellung „Risiko nach Marktampel“ gibt es keine neuen Käufe.':'Bei diesen Einstellungen ist keine ganze Aktie möglich. Erhöhe das Risiko oder die Positionsgrenze.')+'</div>':
       `<div class="size"><div class="big">${z.sh.toLocaleString('de-DE')} Aktien · ${usd(z.pos)}</div>
       ${f2(z.pct)} % vom Depot, Risiko ${usd(z.rk)} (${f2(z.rkp)} %)<br>
       Einstieg ${px(z.en)}${z.sl!=null?', Stop-Loss '+px(z.sl):''}${z.cap?'<br>Begrenzt durch die maximale Positionsgröße.':''}</div>`)
       :'<div class="size w">Bitte Depot, Risiko, Stop-Loss und Maximalposition größer als 0 eintragen.</div>';
-  }else sz='<div class="mut small">'+(r.st==='old'?'Kein Kaufkandidat: Das Trend Template ist nicht neu erfüllt.':'Kein Kaufkandidat, solange nicht alle Kriterien erfüllt sind.')+'</div>';
+  }else sz='<div class="mut small">'+(r.st==='old'?'Kein Kaufkandidat: Das Trend Template ist nicht neu erfüllt.':r.st==='fu'?'Kein Kaufkandidat: EPS- oder Umsatzwachstum im Quartal liegt unter 25 % (Einstellung „Fundamentaldaten als Kaufbedingung“).':'Kein Kaufkandidat, solange nicht alle Kriterien erfüllt sind.')+'</div>';
   return `<div class="card" data-t="${esc(it.t)}">
   <div class="top"><span><span class="tk">${esc(it.t)}</span>${nmH(it.t)}</span><span class="badge ${badge[0]}">${badge[1]}</span></div>
-  ${secCard(it)}${ttLine(it,r)}${boLine(it,r)}${volLine(it,r)}${peLine(it)}<div class="strip" aria-hidden="true">${r.t.map(x=>`<i class="${x[1]===true?'t':x[1]===false?'f':''}"></i>`).join('')}</div>
+  ${secCard(it)}${ttLine(it,r)}${boLine(it,r)}${volLine(it,r)}${vcpLine(it,r)}${fundLine(it)}${peLine(it)}<div class="strip" aria-hidden="true">${r.t.map(x=>`<i class="${x[1]===true?'t':x[1]===false?'f':''}"></i>`).join('')}</div>
   <ul class="cr">${r.t.map(x=>`<li>${ic(x[1])}<span>${x[0]}</span></li>`).join('')}</ul>
   <div class="kv"><span>Kurs<b>${px(r.p)}</b></span><span>50 / 150 / 200<b>${[r.s50,r.s150,r.s200].map(v=>v?f2(v):'–').join(' / ')}</b></span><span>52-Wochen Tief / Hoch<b>${f2(r.lo)} / ${f2(r.hi)}</b><span class="mut">${eur2(r.lo)} / ${eur2(r.hi)}</span></span><span>Abstand zum 52-W-Hoch<b>${r.dist!=null?f2(r.dist)+' %':'–'}</b></span>${RK[it.t]?`<span>Stärke-Score<b>${RK[it.t].s}</b><span class="mut">Rang ${RK[it.t].r} von ${RK[it.t].n}</span></span>`:''}</div>
   ${it.qty>0&&it.en>0?'':sz}${planHtml(it,r.p)}
@@ -699,16 +760,18 @@ function boLine(it,r){
   return `<div class="small" style="margin-top:6px;color:var(--ok)"><b>Ausbruchssignal:</b> Kurs ${f2(r.dist)} % unter dem 52-Wochen-Hoch, Tagesvolumen ${f2(r.rel)}× Ø</div>`;
 }
 function syncInputs(){
-  ['eq','risk','stop','max','np','fx','sw','sk','rsm','nw','vh','vl','mg','mr','bo','bv'].forEach(k=>{$('#'+k).value=S.cfg[k]});
+  ['eq','risk','stop','max','np','fx','sw','sk','sn','sh','rsm','nw','vh','vl','mg','mr','bo','bv'].forEach(k=>{$('#'+k).value=S.cfg[k]});
+  ['be','pe','fg'].forEach(k=>{$('#'+k).value=String(S.cfg[k]?1:0)});
   $('#sell').value=S.cfg.sellTxt;$('#base').value=S.cfg.base;$('#sm').value=S.cfg.sm;
 }
-function backupObj(){return {v:1,app:'minervini-screener',saved:new Date().toISOString().slice(0,10),cfg:S.cfg,hold:S.hold}}
+function backupObj(){return {v:1,app:'minervini-screener',saved:new Date().toISOString().slice(0,10),cfg:S.cfg,hold:S.hold,journal:S.journal||[]}}
 function applyBackup(txt){
   let o;try{o=JSON.parse(txt)}catch(e){return 'Das ist keine gültige Sicherung (kein lesbarer Text).'}
   if(!o||o.app!=='minervini-screener'||!o.hold||typeof o.hold!=='object')return 'Das ist keine Sicherung dieses Screeners.';
   const hold={};let n=0;
   for(const k in o.hold){const h=o.hold[k];if(h&&typeof h.t==='string'&&h.t&&h.en>0&&h.qty>0){const q=Math.floor(h.qty);hold[h.t]={t:h.t,en:+h.en,qty:q,sold:Math.max(0,Math.min(Math.floor(h.sold||0),q)),wkn:String(h.wkn||'').slice(0,12).toUpperCase(),ed:isFinite(h.ed)&&h.ed>0?+h.ed:null};if(h.ec==='EUR'&&h.ev>0&&h.ex>0){hold[h.t].ec='EUR';hold[h.t].ev=+h.ev;hold[h.t].ex=+h.ex}else hold[h.t].ec='USD';n++}}
   if(o.cfg&&typeof o.cfg==='object')for(const k in S.cfg){if(k in o.cfg&&typeof o.cfg[k]===typeof S.cfg[k])S.cfg[k]=o.cfg[k]}
+  if(Array.isArray(o.journal))S.journal=o.journal.filter(j=>j&&typeof j.t==='string'&&j.en>0&&j.px>0&&j.qty>0&&isFinite(j.sd)).map(j=>({t:j.t,en:+j.en,px:+j.px,qty:Math.floor(j.qty),ed:isFinite(j.ed)&&j.ed>0?+j.ed:null,sd:+j.sd}));
   S.hold=hold;save();syncInputs();render();
   return n+' Position'+(n===1?'':'en')+' und die Einstellungen importiert. Das bisherige Depot wurde ersetzt.';
 }
@@ -727,7 +790,7 @@ function importPrices(j){
     s.c.forEach((v,i)=>{if(typeof v==='number'&&v>0){c.push(v);dd.push(D[i])}});
     if(c.length<200)continue;
     const w=Math.min(252,c.length),o=old.get(s.t);
-    items.push({t:s.t,c,dd:c.length===D.length?D:dd,hi:Math.max(...c.slice(-w)),lo:Math.min(...c.slice(-w)),rs:o&&o.rs!=null?o.rs:null,en:o&&o.en!=null?o.en:null,ix:s.ix,nm:s.n||'',tt:ttSince(c,dd.map(d=>d*864e5)),av:s.av>0?s.av:null,sec:s.sec||''});
+    items.push({t:s.t,c,dd:c.length===D.length?D:dd,hi:Math.max(...c.slice(-w)),lo:Math.min(...c.slice(-w)),rs:o&&o.rs!=null?o.rs:null,en:o&&o.en!=null?o.en:null,ix:s.ix,nm:s.n||'',tt:ttSince(c,dd.map(d=>d*864e5)),av:s.av>0?s.av:null,sec:s.sec||'',fu:s.f||null});
     daily[normT(s.t)]={p:s.p,hi:s.hi,lo:s.lo,pe:s.pe!=null?s.pe:null,vol:s.vol,avg:s.av};
   }
   const ts=new Set(items.map(x=>x.t));
@@ -770,15 +833,66 @@ function renderStatus(){
   else if(!last)h+='<br><span class="mut">Das Alter der Daten lässt sich nicht prüfen. Neu geladene Excel-Dateien enthalten die Datumsangaben.</span>';
   el.innerHTML=h;
 }
-// Orderzettel: Verkäufe aus dem Depot, Käufe aus den Kaufkandidaten (Reihenfolge nach Stärke-Score)
-function buyPlan(res){
+// ---------- Wochenstand: Orderzettel und Tausch rechnen mit den Schlusskursen vom Freitag
+const dayNum=()=>Math.floor(Date.now()/864e5);
+const wkOf=d=>Math.floor((d+3)/7),wdOf=d=>(d+4)%7;      // Tag 0 = Donnerstag, 1.1.1970
+const dFmt=d=>new Date(d*864e5).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+function weekRef(){
+  let D=null,last=0;
+  S.items.forEach(it=>{const a=it.dd;if(a&&a.length&&a[a.length-1]>last){last=a[a.length-1];D=a}});
+  if(!D)return null;
+  for(let i=D.length-1;i>=0;i--){
+    const d=D[i];
+    if(wdOf(d)===5||(i<D.length-1&&wkOf(D[i+1])!==wkOf(d)))return {ref:d,last,mon:(wkOf(d)+1)*7-3};
+  }
+  return null;
+}
+function weekClone(it,ref,last){
+  const a=it.dd,n=a?a.length:0;
+  if(!n)return Object.assign({},it);
+  let k=n;while(k>0&&a[k-1]>ref)k--;
+  if(k===n)return Object.assign({},it,{dq:ref===last?it.dq:null});
+  const c=it.c.slice(0,k),dd=a.slice(0,k),w=Math.min(252,k);
+  return Object.assign({},it,{c,dd,hi:k?Math.max(...c.slice(-w)):it.hi,lo:k?Math.min(...c.slice(-w)):it.lo,dq:null,tt:ttSince(c,dd.map(d=>d*864e5)),ra:null});
+}
+function mktLv(){
+  const b=breadth(0);if(b.n<50)return null;
+  const mg=S.cfg.mg??60,mr=S.cfg.mr??45;
+  return b.a200>=mg&&b.a50>=50?0:(b.a200<mr||b.a50<35)?2:1;
+}
+function weekly(){
+  const W=weekRef(),keep={items:S.items,live:LIVE.p,rk:RK,mkt:S.mkt};
+  try{
+    LIVE.p={};
+    if(W)S.items=S.items.map(it=>weekClone(it,W.ref,W.last));
+    autoRS();
+    S.mkt=mktLv();
+    const res=vis().map(it=>({it,r:calc(it)}));
+    buildRank(res);
+    const rows=depotRows(),sw=swapPlan(res,W?W.ref:dayNum()),BP=buyPlan(res,sw);
+    WK={W,res,rows,cands:SWC,BP};SWAPS=sw;
+    renderPlan(BP,W);
+  }finally{S.items=keep.items;LIVE.p=keep.live;RK=keep.rk;S.mkt=keep.mkt}
+}
+// Orderzettel: Verkäufe aus dem Depot, Tausch, Käufe aus den Kaufkandidaten (Reihenfolge nach Stärke-Score)
+function buyPlan(res,sw){
   const act=depotRows().filter(x=>x.lv<3),eq=S.cfg.eq;
-  const sellAll=act.filter(x=>x.lv===2),part=act.filter(x=>x.lv===1),keep=act.filter(x=>x.lv<2);
+  const sellAll=act.filter(x=>x.lv===2),part=act.filter(x=>x.lv===1),keep0=act.filter(x=>x.lv<2);
   const freed=sellAll.reduce((s,x)=>s+x.val,0)+part.reduce((s,x)=>s+x.pl.todo*x.r.p,0);
-  const held=act.reduce((s,x)=>s+x.val,0)-freed;
+  const heldAll=act.reduce((s,x)=>s+x.val,0)-freed;
+  // Tausch: schwache Position raus, stärkere Aktie rein, beides am Montag zur Eröffnung
+  const pairs=[];let tp=0,swVal=0;
+  Object.entries(sw||{}).filter(([t,w])=>w.go).forEach(([t,w])=>{
+    const x=keep0.find(k=>k.h.t===t);if(!x)return;
+    const z=size(w.c.it,w.c.r.p);if(!z||z.sh<1)return;
+    if(tp+z.pos>eq-heldAll+swVal+x.val)return;
+    pairs.push({x,c:w.c,z,w});tp+=z.pos;swVal+=x.val;
+  });
+  const swapped=new Set(pairs.map(q=>q.x.h.t)),swBuy=new Set(pairs.map(q=>q.c.it.t));
+  const keep=keep0.filter(x=>!swapped.has(x.h.t)),held=heldAll-swVal;
   const np=Math.max(1,S.cfg.np||10),slots=Math.max(0,np-keep.length),room=Math.max(0,eq-held);
-  const cand=res.filter(x=>x.r.st==='ok'&&!S.hold[x.it.t]).sort((a,b)=>{const ra=RK[a.it.t],rb=RK[b.it.t];return (rb?rb.s:-1)-(ra?ra.s:-1)||(ra?ra.r:1e9)-(rb?rb.r:1e9)||(a.it.t<b.it.t?-1:1)});
-  const buys=[];let tp=0,noShare=0,stop='';
+  const cand=res.filter(x=>x.r.st==='ok'&&!S.hold[x.it.t]&&!swBuy.has(x.it.t)).sort((a,b)=>{const ra=RK[a.it.t],rb=RK[b.it.t];return (rb?rb.s:-1)-(ra?ra.s:-1)||(ra?ra.r:1e9)-(rb?rb.r:1e9)||(a.it.t<b.it.t?-1:1)});
+  const buys=pairs.map(q=>({x:q.c,z:q.z,swap:q.x.h.t}));let noShare=0,stop='';
   for(const x of cand){
     const z=size(x.it,x.r.p);
     if(!z||z.sh<1){noShare++;continue}
@@ -786,19 +900,34 @@ function buyPlan(res){
     if(tp+z.pos>room){stop='room';break}
     buys.push({x,z});tp+=z.pos;
   }
-  return {sellAll,part,keep,buys,np,slots,room,held,tp,noShare,stop,cand:cand.length};
+  return {sellAll,part,keep,pairs,buys,np,slots,room,held,tp,noShare,stop,cand:cand.length+pairs.length};
 }
-function renderPlan(P){
+function renderJournal(){
+  const el=$('#jr');if(!el)return;
+  const J=Array.isArray(S.journal)?S.journal:[];
+  if(!J.length){el.innerHTML='<p class="mut small" style="margin:0">Noch keine Verkäufe. Jeder Klick auf „Verkauf erledigt“ im Orderzettel landet hier. So siehst du, wie groß Gewinner und Verlierer wirklich sind. Minervini: Verluste klein halten, die Größe der Verlierer zählt mehr als die der Gewinner.</p>';return}
+  const g=J.map(j=>(j.px/j.en-1)*100),w=g.filter(x=>x>0),l=g.filter(x=>x<=0),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const hd=J.filter(j=>j.ed&&j.sd>=j.ed).map(j=>j.sd-j.ed),pc=v=>v==null?'–':(v>=0?'+':'')+f2(v)+' %';
+  const kv=(a,b)=>`<span>${a}<b>${b}</b></span>`;
+  const rr=w.length&&l.length?f2(av(w)/Math.abs(av(l))):'–';
+  const rows=J.slice(-10).reverse().map(j=>{const x=(j.px/j.en-1)*100;return `<tr><td>${new Date(j.sd*864e5).toLocaleDateString('de-DE',{timeZone:'UTC'})}</td><td><b>${esc(j.t)}</b></td><td class="r">${j.qty.toLocaleString('de-DE')}</td><td class="r">${f2(j.en)} → ${f2(j.px)} $</td><td class="r" style="color:${x>=0?'var(--ok)':'var(--bad)'}">${pc(x)}</td></tr>`}).join('');
+  el.innerHTML=`<div class="kv">${kv('Verkäufe',J.length)}${kv('Trefferquote',f2(w.length/J.length*100)+' %')}${kv('Ø Gewinner',pc(av(w)))}${kv('Ø Verlierer',pc(av(l)))}${kv('Gewinn zu Verlust',rr)}${kv('Größter Gewinn',pc(w.length?Math.max(...w):null))}${kv('Größter Verlust',pc(l.length?Math.min(...l):null))}${kv('Ø Haltedauer',hd.length?Math.round(av(hd))+' Tage':'–')}</div>
+  <div class="tbl"><table><thead><tr><th>Datum</th><th>Aktie</th><th class="r">Stück</th><th class="r">Einstieg → Verkauf</th><th class="r">Ergebnis</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="mut small" style="margin:8px 0 0">Die letzten 10 von ${J.length} Verkäufen. Teilverkäufe zählen einzeln. Verkaufskurs ist der Kurs aus dem Orderzettel (Wochenschluss), nicht der echte Ausführungskurs. <button class="sm" id="jclr">Journal leeren</button></p>`;
+}
+function renderPlan(P,W){
   const box=$('#plan'),eq=S.cfg.eq;
   if(!S.items.length&&!P.keep.length&&!P.sellAll.length&&!P.part.length){box.innerHTML='<p class="mut small" style="margin:0">Ohne Kursdaten und Positionen gibt es keinen Orderzettel.</p>';return}
   const cell=t=>{const it=S.items.find(x=>x.t===t),n=nmOf(t);return '<td><b>'+esc(t)+'</b>'+(n?' <span class="mut">'+esc(n)+'</span>':'')+(it&&it.sec?'<br><span class="mut small">'+esc(secName(it.sec))+'</span>':'')+'</td>'};
   const tr=(badge,t,price,q,hint,btn)=>'<tr><td>'+badge+'</td>'+cell(t)+'<td class="r">'+price+'</td><td class="r">'+q+'</td><td class="small">'+hint+(btn?' '+btn:'')+'</td></tr>';
   const head='<div class="tbl"><table class="sheet"><thead><tr><th>Aktion</th><th>Aktie</th><th class="r">Kurs</th><th class="r">Stück</th><th>Hinweis</th></tr></thead><tbody>';
   const nf=n=>n.toLocaleString('de-DE'),gl=x=>' Gewinn seit Einstieg '+(x.pl.g>=0?'+':'')+f2(x.pl.g)+' %.';
+  const dn=(t,n,p)=>'<button class="sm" data-done="'+esc(t)+'|'+n+'|'+p+'">Verkauf erledigt</button>';
   let rows='';
-  P.sellAll.forEach(x=>{const n=x.h.qty-(x.h.sold||0);rows+=tr('<span class="badge bad">Verkaufen</span>',x.h.t,px(x.r.p),nf(n),x.txt+'.'+gl(x),'<button class="sm" data-done="'+esc(x.h.t)+'|'+n+'">Verkauf erledigt</button>')});
-  P.part.forEach(x=>{const n=x.pl.todo;rows+=tr('<span class="badge rs">Teilverkauf</span>',x.h.t,px(x.r.p),nf(n),'Verkaufsstufe '+x.pl.hits+' erreicht, der Rest bleibt im Depot.'+gl(x),'<button class="sm" data-done="'+esc(x.h.t)+'|'+n+'">Verkauf erledigt</button>')});
-  P.buys.forEach(({x,z})=>{const k=RK[x.it.t];rows+=tr('<span class="badge ok">Kaufen</span>',x.it.t,px(x.r.p),nf(z.sh),'Score '+(k?k.s:'–')+', RS '+x.r.rs+', Wert '+usd(z.pos)+' ('+f2(z.pct)+' % vom Depot), Stop-Loss bei '+px(z.sl)+', Risiko '+usd(z.rk)+' ('+f2(z.rkp)+' %)'+(z.cap?', begrenzt durch die maximale Position':'')+'.','<button class="sm" data-buy="'+esc(x.it.t)+'|'+x.r.p+'|'+z.sh+'">Kauf erledigt</button>')});
+  P.sellAll.forEach(x=>{const n=x.h.qty-(x.h.sold||0);rows+=tr('<span class="badge bad">Verkaufen</span>',x.h.t,px(x.r.p),nf(n),x.txt+'.'+gl(x),dn(x.h.t,n,x.r.p))});
+  P.part.forEach(x=>{const n=x.pl.todo;rows+=tr('<span class="badge rs">Teilverkauf</span>',x.h.t,px(x.r.p),nf(n),'Verkaufsstufe '+x.pl.hits+' erreicht, der Rest bleibt im Depot.'+gl(x),dn(x.h.t,n,x.r.p))});
+  P.pairs.forEach(({x,c,w})=>{const n=x.h.qty-(x.h.sold||0);rows+=tr('<span class="badge rs">Tausch: Verkaufen</span>',x.h.t,px(x.r.p),nf(n),'Wird durch '+esc(c.it.t)+' ersetzt: Score '+w.sc+' gegen '+c.sc+', RS '+(w.rs??'–')+' gegen '+c.r.rs+'.'+gl(x),dn(x.h.t,n,x.r.p))});
+  P.buys.forEach(({x,z,swap})=>{const k=RK[x.it.t];rows+=tr('<span class="badge ok">'+(swap?'Tausch: Kaufen':'Kaufen')+'</span>',x.it.t,px(x.r.p),nf(z.sh),(swap?'Ersatz für '+esc(swap)+'. ':'')+'Score '+(k?k.s:'–')+', RS '+x.r.rs+', Wert '+usd(z.pos)+' ('+f2(z.pct)+' % vom Depot), Stop-Loss bei '+px(z.sl)+', Risiko '+usd(z.rk)+' ('+f2(z.rkp)+' %)'+(z.mf<1?', Risiko nach Marktampel halbiert':'')+(z.cap?', begrenzt durch die maximale Position':'')+'.','<button class="sm" data-buy="'+esc(x.it.t)+'|'+x.r.p+'|'+z.sh+'">Kauf erledigt</button>')});
   let ord='';
   P.keep.forEach(x=>{
     const t=x.h.t,q=x.h.qty-(x.h.sold||0),pl=x.pl;
@@ -807,35 +936,52 @@ function renderPlan(P){
     if(i>=0&&pl.st[i].n>=1){const s=pl.st[i];ord+=tr('<span class="badge">Verkaufsstufe</span>',t,px(s.price),nf(s.n),'Limit-Order, Stufe '+(i+1)+' von '+pl.L.length+': bei +'+s.lv+' % '+(s.pc>=100?'den Rest':s.pc+' % '+(S.cfg.base==='orig'?'der Position':'der Restposition'))+' verkaufen.')}
   });
   const why=[];
-  if(!P.buys.length){
-    if(!P.cand)why.push('Kein Kauf: Aktuell erfüllt keine neue Aktie das Trend Template mit RS ab '+(S.cfg.rsm||80)+'.');
-    else if(!(eq>0))why.push('Kein Kauf: Trage unter „Depot und Risiko“ Depotgröße, Risiko, Stop-Loss und Maximalposition ein, damit die App Stückzahlen rechnen kann.');
-    else if(P.stop==='slots')why.push('Kein Kauf: Alle '+P.np+' Plätze sind belegt.');
-    else if(P.stop==='room')why.push('Kein Kauf: Der beste Kandidat passt nicht mehr in das freie Geld ('+usd(P.room)+').');
-    else why.push('Kein Kauf: Bei den aktuellen Einstellungen ist keine ganze Aktie möglich.');
+  const newBuys=P.buys.filter(b=>!b.swap).length;
+  if(!newBuys){
+    if(S.cfg.pe&&S.mkt===2)why.push('Kein neuer Kauf: Marktampel Rot, und die Einstellung „Risiko nach Marktampel“ sperrt neue Käufe.');
+    else if(!P.cand)why.push('Kein neuer Kauf: Aktuell erfüllt keine neue Aktie das Trend Template mit RS ab '+(S.cfg.rsm||80)+(S.cfg.fg?' und die Fundamentaldaten-Pflicht':'')+'.');
+    else if(!(eq>0))why.push('Kein neuer Kauf: Trage unter „Depot und Risiko“ Depotgröße, Risiko, Stop-Loss und Maximalposition ein, damit die App Stückzahlen rechnen kann.');
+    else if(P.stop==='slots')why.push('Kein neuer Kauf: Alle '+P.np+' Plätze sind belegt.');
+    else if(P.stop==='room')why.push('Kein neuer Kauf: Der beste Kandidat passt nicht mehr in das freie Geld ('+usd(P.room)+').');
+    else if(P.cand>P.pairs.length)why.push('Kein neuer Kauf: Bei den aktuellen Einstellungen ist keine ganze Aktie möglich.');
   }else{
     const left=P.cand-P.buys.length-P.noShare;
     if(left>0)why.push(left+(left>1?' weitere Kandidaten':' weiterer Kandidat')+' wegen '+(P.stop==='slots'?'der Zahl der Plätze':'des freien Geldes')+' nicht im Zettel.');
   }
-  let h=mktWarnB();
-  h+=rows?head+rows+'</tbody></table></div>':'<p style="margin:0">Heute ist nichts zu kaufen oder zu verkaufen.</p>';
+  let hd='';
+  if(W){
+    const late=dayNum()>W.mon;
+    hd='<p class="sum" style="margin:0 0 6px"><b>Wochenstand:</b> Schlusskurse vom '+dFmt(W.ref)+'<br><b>Ausführung:</b> '+dFmt(W.mon)+', zur Börseneröffnung</p>';
+    if(late)hd+='<p class="small" style="margin:0 0 10px;color:var(--warn)">Dieser Montag ist vorbei. Der nächste Zettel entsteht mit den Schlusskursen vom '+dFmt(W.ref+7)+'. Bis dahin handelst du nur, wenn ein Stop-Loss greift.</p>';
+    else if(W.last>W.ref)hd+='<p class="small mut" style="margin:0 0 10px">Kurse bis '+dFmt(W.last)+' sind neuer als der Wochenstand und zählen erst im nächsten Zettel.</p>';
+  }else hd='<p class="mut small" style="margin:0 0 10px">Die Kursdaten haben keine Datumsangaben, deshalb rechnet der Zettel mit den jeweils letzten Kursen statt mit dem Freitagsschluss.</p>';
+  let h=hd+mktWarnB();
+  h+=rows?head+rows+'</tbody></table></div>':'<p style="margin:0">Diese Woche ist nichts zu kaufen, zu verkaufen oder zu tauschen.</p>';
   if(why.length)h+='<p class="mut small" style="margin:8px 0 0">'+why.map(esc).join(' ')+'</p>';
-  Object.entries(SWAPS).forEach(([t,w])=>{h+='<p class="small" style="color:var(--warn);margin:8px 0 0">'+swapTxt(t,w)+'</p>'});
-  h+='<h3 style="margin:18px 0 4px;font-size:15px">Aufträge für deine offenen Positionen</h3>';
+  Object.entries(SWAPS).filter(([t,w])=>!w.go).forEach(([t,w])=>{h+='<p class="small" style="color:var(--warn);margin:8px 0 0">'+swapTxt(t,w)+'</p>'});
+  h+='<h3 style="margin:18px 0 4px;font-size:15px">Laufende Aufträge für deine Positionen</h3>';
   h+=ord?head+ord+'</tbody></table></div>':'<p class="mut small" style="margin:0">Keine offenen Positionen, für die Stop- oder Limit-Orders nötig sind.</p>';
-  if(eq>0)h+='<p class="mut small" style="margin:10px 0 0">Plätze nach dem Zettel: '+Math.max(0,P.slots-P.buys.length)+' von '+P.np+' frei · investiert danach '+f2((P.held+P.tp)/eq*100)+' % vom Depot. Die Käufe rechnen mit den Plätzen und dem Geld, die die Verkäufe freigeben.</p>';
+  if(eq>0)h+='<p class="mut small" style="margin:10px 0 0">Plätze nach dem Zettel: '+Math.max(0,P.slots-P.buys.length)+' von '+P.np+' frei · investiert danach '+f2((P.held+P.tp)/eq*100)+' % vom Depot. Die Käufe rechnen mit den Plätzen und dem Geld, die Verkäufe und Tausch freigeben. Den echten Ausführungskurs trägst du nach „Erledigt“ im Depot nach (Zeile antippen).</p>';
   box.innerHTML=h;
 }
+function renderRkw(){
+  const el=$('#rkw');if(!el)return;
+  const m=[];
+  if(S.cfg.risk>2.5)m.push('Das Risiko pro Trade liegt über 2,5 %. Minervini riskiert meist 0,5 bis 2,5 % des Depots.');
+  else if(S.cfg.risk>0&&S.cfg.risk<.5)m.push('Das Risiko pro Trade liegt unter 0,5 %. Das ist nur für kleine Testpositionen üblich.');
+  if(S.cfg.max>25)m.push('Eine Position über 25 % des Depots gilt bei Minervini als Obergrenze.');
+  el.hidden=!m.length;el.textContent=m.join(' ');
+}
 function render(){
-  renderStatus();renderIx();$('#eqe').textContent=S.cfg.eq>0?'≈ '+eur0(S.cfg.eq):'';syncDaily();const N=autoRS();syncHold();SC=secCounts();
+  renderRkw();renderStatus();renderIx();$('#eqe').textContent=S.cfg.eq>0?'≈ '+eur0(S.cfg.eq):'';syncDaily();const N=autoRS();syncHold();SC=secCounts();
   const res0=vis().map(it=>{const r=calc(it);return {it,r,sg:sellSig(it,r.p),ts:it.tt&&r.t.slice(0,7).every(y=>y[1]===true)?it.tt.d:0}});
   buildRank(res0);renderRanks(res0);
   const stdCmp=(a,b)=>b.r.rank-a.r.rank||b.ts-a.ts||b.r.cnt-a.r.cnt||(b.r.rs??0)-(a.r.rs??0),resStd=res0.slice().sort(stdCmp),res=sortRes(res0,stdCmp);
-  SWAPS=swapPlan(resStd);renderDepot();renderSwapQ();renderSearch();
-  renderMarket(res);const BP=buyPlan(res0);renderPlan(BP);
+  weekly();renderDepot();renderSwapQ();renderSearch();renderJournal();
+  renderMarket(res);const BP=WK.BP;
   if(!res.length){$('#out').innerHTML='<h2>Ergebnisse</h2><p class="mut" style="margin:0">Noch keine Aktien. Lade Kursdaten oder die Demo.</p>';return}
   const cand=resStd.filter(x=>x.r.st==='ok'&&!S.hold[x.it.t]),eq=S.cfg.eq,nb=BP.buys.length,tr=BP.buys.reduce((s,b)=>s+b.z.rk,0);
-  const sum=cand.length?`${cand.length} Kandidat${cand.length>1?'en':''} (Trend Template neu erfüllt, RS ab ${S.cfg.rsm||80}). `+(nb?`Der Orderzettel kauft davon ${nb===1?'die beste Aktie':'die besten '+nb} nach Stärke-Score: ${usd(BP.tp)} (${f2(BP.tp/eq*100)} % vom Depot), Gesamtrisiko ${usd(tr)} (${f2(tr/eq*100)} %).`:'Im Rahmen von Depot, freien Plätzen und Positionsgröße ist aber kein Kauf möglich.'):'Aktuell kein Kandidat, der alle Kriterien erfüllt.';
+  const sum=cand.length?`${cand.length} Kandidat${cand.length>1?'en':''} (Trend Template neu erfüllt, RS ab ${S.cfg.rsm||80}). `+(nb?`Der Orderzettel (Wochenstand) kauft davon ${nb===1?'die beste Aktie':'die besten '+nb} nach Stärke-Score: ${usd(BP.tp)} (${f2(BP.tp/eq*100)} % vom Depot), Gesamtrisiko ${usd(tr)} (${f2(tr/eq*100)} %).`:'Im Rahmen von Depot, freien Plätzen und Positionsgröße ist aber kein Kauf möglich.'):'Aktuell kein Kandidat, der alle Kriterien erfüllt.';
   const note=N>=2?`<p class="mut small">RS-Rating automatisch berechnet: Rang 1 bis 99 unter ${N} geladenen Aktien (Kursentwicklung der letzten 12 Monate, jüngstes Quartal doppelt gewichtet).${N<30?' Bei so wenigen Aktien hat der Rang wenig Aussagekraft, lade mehr Aktien für ein belastbares Rating.':''} Von dir eingetragene Werte haben Vorrang.</p>`:'<p class="mut small">Für das automatische RS-Rating braucht die App mindestens 2 Aktien mit je 253 Handelstagen (ca. 14 Monate Kursverlauf).</p>';
   const bos=res.filter(x=>x.r.bo&&!S.hold[x.it.t]),sell=res.filter(x=>x.sg===2),top=res.filter(x=>x.r.st==='ok'&&x.ts&&!S.hold[x.it.t]),mx=Math.max(0,...top.map(x=>x.ts)),fresh=top.filter(x=>x.ts===mx);
   const lim=showAll?res.length:25,more=res.length-lim;
@@ -944,7 +1090,8 @@ $('#demo').onclick=()=>{
   msg('Demo-Daten sind zufällig erzeugt und keine echten Kurse.');
 };
 
-['eq','risk','stop','max','np','fx','sw','sk','rsm','nw','vh','vl','mg','mr','bo','bv'].forEach(k=>{
+['be','pe','fg'].forEach(k=>{const e=$('#'+k);e.value=String(S.cfg[k]?1:0);e.onchange=()=>{S.cfg[k]=+e.value;save();render()}});
+['eq','risk','stop','max','np','fx','sw','sk','sn','sh','rsm','nw','vh','vl','mg','mr','bo','bv'].forEach(k=>{
   const e=$('#'+k);e.value=S.cfg[k];
   e.oninput=()=>{const v=parseFloat(e.value);S.cfg[k]=isFinite(v)?v:0;save();render()};
 });
@@ -997,10 +1144,11 @@ $('#hsave').onclick=()=>{
 $('#q').oninput=renderSearch;
 $('#plan').addEventListener('click',e=>{
   const d=e.target.closest('[data-done]'),b=e.target.closest('[data-buy]');
-  if(d){const [t,n]=d.dataset.done.split('|'),h=S.hold[t];if(h){h.sold=Math.min(h.qty,(h.sold||0)+(Math.floor(+n)||0));save();render()}return}
+  if(d){const [t,n,pr]=d.dataset.done.split('|'),h=S.hold[t];if(h){const q=Math.min(h.qty-(h.sold||0),Math.floor(+n)||0);if(q>0&&+pr>0&&h.en>0)(S.journal=Array.isArray(S.journal)?S.journal:[]).push({t,en:h.en,px:+pr,qty:q,ed:h.ed||null,sd:dayNum()});h.sold=Math.min(h.qty,(h.sold||0)+(Math.floor(+n)||0));save();render()}return}
   if(b){const [t,p,n]=b.dataset.buy.split('|'),q=Math.floor(+n),pr=+p;if(t&&q>0&&pr>0){S.hold[t]={t,en:pr,qty:q,sold:0,wkn:(S.hold[t]&&S.hold[t].wkn)||'',ed:Math.floor(Date.now()/864e5),ec:'USD'};save();render();liveFetch()}}
 });
 
+$('#jr').addEventListener('click',e=>{if(e.target.closest('#jclr')){S.journal=[];save();render()}});
 $('#bkx').onclick=()=>{
   const txt=JSON.stringify(backupObj(),null,1);$('#bkt').value=txt;
   const fn='minervini-depot-'+new Date().toISOString().slice(0,10)+'.json',m=$('#bkm');

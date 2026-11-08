@@ -491,6 +491,152 @@ def fill_sectors(stocks, budget=SECTOR_BUDGET_S, path=None):
     return got
 
 
+# ---------------------------------------------------------------------------------------------
+# Fundamentaldaten (Minervini: Gewinn- und Umsatzwachstum). Nur für Aktien, die das Trend Template
+# nahezu erfüllen, damit der Lauf kurz bleibt. Fehlende Daten sind kein Fehler: die App zeigt dann
+# "keine Fundamentaldaten" und sperrt nichts.
+FUND_BUDGET_S = int(os.environ.get("FUND_BUDGET_S", "900"))    # Zeitbudget für alle Abrufe
+FUND_PAUSE_S = 0.4
+
+
+def approx_template(c, hi, lo):
+    """Grobe Vorauswahl mit Schlusskursen: Trend Template ohne RS-Rating."""
+    v = [x for x in c if x is not None]
+    if len(v) < 230:
+        return False
+    def sma(n, off=0):
+        e = len(v) - off
+        return sum(v[e - n:e]) / n if e >= n else None
+    p, s50, s150, s200, s200p = v[-1], sma(50), sma(150), sma(200), sma(200, 22)
+    if None in (s50, s150, s200, s200p):
+        return False
+    return (p > s150 and p > s200 and s150 > s200 and s200 > s200p and s50 > s150 and s50 > s200
+            and p > s50 and p >= lo * 1.3 and p >= hi * 0.75)
+
+
+def _growth(new, old):
+    """Wachstum in Prozent. Bei Verlust oder null im Vergleichsquartal gibt es keinen sinnvollen Wert."""
+    if new is None or old is None or old <= 0:
+        return None
+    return (new / old - 1.0) * 100.0
+
+
+def _yoy(vals):
+    return [_growth(vals[i], vals[i - 4]) for i in range(4, len(vals))]
+
+
+def _acc_count(y):
+    """Wie viele Werte am Ende der Reihe nacheinander steigen (Beschleunigung)."""
+    n = 0
+    for i in range(len(y) - 1, 0, -1):
+        if y[i] is not None and y[i - 1] is not None and y[i] > y[i - 1]:
+            n += 1
+        else:
+            break
+    return n
+
+
+def compute_fund(eps_q, rev_q, ni_q, eps_a, rev_a, surprises=None, quarter=None):
+    """Kennzahlen aus chronologisch (alt nach neu) sortierten Zahlenlisten. Fehlt etwas, fehlt der Schlüssel."""
+    f = {}
+    if quarter:
+        f["q"] = quarter
+    ye, yr = _yoy(eps_q), _yoy(rev_q)
+    if ye and ye[-1] is not None:
+        f["eq"] = round(ye[-1], 1)
+    if yr and yr[-1] is not None:
+        f["rq"] = round(yr[-1], 1)
+    if len(ye) >= 2 and ye[-1] is not None and ye[-2] is not None:
+        f["ea"] = ye[-1] > ye[-2]
+    if len(yr) >= 2 and yr[-1] is not None and yr[-2] is not None:
+        f["ra"] = yr[-1] > yr[-2]
+    m = [n / r for n, r in zip(ni_q[-len(rev_q):] if len(ni_q) >= len(rev_q) else ni_q, rev_q[-len(ni_q):] if len(rev_q) > len(ni_q) else rev_q) if r and r > 0]
+    if len(m) >= 3:
+        f["mg"] = m[-1] > m[-2] > m[-3]
+    if len(eps_a) >= 4 and eps_a[-4] > 0 and eps_a[-1] > 0:
+        f["ey"] = round(((eps_a[-1] / eps_a[-4]) ** (1 / 3.0) - 1) * 100, 1)
+    if len(rev_a) >= 4 and rev_a[-4] > 0 and rev_a[-1] > 0:
+        f["ry"] = round(((rev_a[-1] / rev_a[-4]) ** (1 / 3.0) - 1) * 100, 1)
+    if len(eps_a) >= 3 and eps_a[-2] > 0 and eps_a[-3] > 0:
+        f["ya"] = (eps_a[-1] / eps_a[-2]) > (eps_a[-2] / eps_a[-3])
+    if surprises:
+        last4 = [x for x in surprises[-4:] if x is not None]
+        if len(last4) >= 2:
+            f["sp"] = sum(1 for x in last4 if x > 0)
+    if len(ye) >= 4 and len(yr) >= 4 and len(m) >= 4:
+        f["c33"] = _acc_count(ye) >= 3 and _acc_count(yr) >= 3 and _acc_count(m) >= 3
+    return f
+
+
+def _series(df, names):
+    """Zeile aus einer yfinance-Tabelle als Liste (Datum, Wert), alt nach neu, ohne leere Werte."""
+    if df is None or getattr(df, "empty", True):
+        return []
+    for n in names:
+        if n in df.index:
+            r = df.loc[n].dropna().sort_index()
+            return [(ts, float(v)) for ts, v in r.items()]
+    return []
+
+
+def yahoo_fund(sym):
+    """Fundamentaldaten einer Aktie von Yahoo. Gibt {} zurück, wenn nichts abrufbar ist."""
+    import yfinance as yf
+    t = yf.Ticker(sym)
+    q = a = None
+    try:
+        q = t.quarterly_income_stmt
+    except Exception as e:
+        log("  Fundamental %s (Quartal): %s" % (sym, str(e)[:80]))
+    try:
+        a = t.income_stmt
+    except Exception as e:
+        log("  Fundamental %s (Jahr): %s" % (sym, str(e)[:80]))
+    eps_q = _series(q, ["Diluted EPS", "Basic EPS"])
+    rev_q = _series(q, ["Total Revenue", "Operating Revenue"])
+    ni_q = _series(q, ["Net Income", "Net Income Common Stockholders"])
+    sur = None
+    try:                                              # gemeldeter Gewinn je Aktie über mehr Quartale und Überraschungen
+        ed = t.get_earnings_dates(limit=14)
+        if ed is not None and not ed.empty and "Reported EPS" in ed.columns:
+            ed = ed.dropna(subset=["Reported EPS"]).sort_index()
+            if len(ed) >= 5:
+                eps_q = [(i, float(v)) for i, v in ed["Reported EPS"].items()]
+                if "Surprise(%)" in ed.columns:
+                    sur = [None if x != x else float(x) for x in ed["Surprise(%)"]]
+    except Exception as e:
+        log("  Fundamental %s (Termine): %s" % (sym, str(e)[:80]))
+    quarter = None
+    if rev_q:
+        quarter = rev_q[-1][0].strftime("%Y-%m")
+    elif eps_q:
+        quarter = eps_q[-1][0].strftime("%Y-%m")
+    return compute_fund([v for _, v in eps_q], [v for _, v in rev_q], [v for _, v in ni_q],
+                        [v for _, v in _series(a, ["Diluted EPS", "Basic EPS"])],
+                        [v for _, v in _series(a, ["Total Revenue", "Operating Revenue"])], sur, quarter)
+
+
+def fill_fundamentals(stocks, budget=FUND_BUDGET_S):
+    """Trägt bei Trend-Template-Kandidaten das Feld "f" ein. Gibt (Anzahl mit Daten, Anzahl versucht) zurück."""
+    cand = [s for s in stocks if approx_template(s["c"], s["hi"], s["lo"])]
+    t0, ok, tried = time.time(), 0, 0
+    for s in cand:
+        if time.time() - t0 > budget:
+            log("  Zeitbudget für Fundamentaldaten erreicht")
+            break
+        tried += 1
+        try:
+            f = yahoo_fund(s["t"])
+        except Exception as e:
+            log("  Fundamental %s: %s" % (s["t"], str(e)[:80]))
+            f = {}
+        if f and any(k in f for k in ("eq", "rq", "ey", "ry")):
+            s["f"] = f
+            ok += 1
+        time.sleep(FUND_PAUSE_S)
+    return ok, tried, len(cand)
+
+
 def last_complete_day():
     """Letzter abgeschlossener US-Börsentag: Ist es in New York noch vor 16:30 Uhr, zählt der heutige Tag nicht."""
     from zoneinfo import ZoneInfo
@@ -521,6 +667,13 @@ def main():
     log("  Sektor bei %d von %d Aktien bekannt (%d nachträglich ergänzt)" % (n_sec, len(payload["stocks"]), n_extra))
     if unknown:
         notice("Sektor unbekannt bei %d Aktien: %s. Trage sie in universe/sectors.csv ein (Zeile: TICKER,Sektor)." % (len(unknown), ", ".join(unknown[:15]) + (" …" if len(unknown) > 15 else "")), "warning")
+    try:
+        n_f, n_try, n_cand = fill_fundamentals(payload["stocks"])
+        log("  Fundamentaldaten bei %d von %d versuchten Aktien (%d Kandidaten)" % (n_f, n_try, n_cand))
+        notice("Fundamentaldaten bei %d von %d Trend-Template-Kandidaten" % (n_f, n_cand), "notice" if n_f else "warning")
+    except Exception as e:
+        log("  Fundamentaldaten übersprungen: %s" % str(e)[:120])
+        notice("Fundamentaldaten übersprungen: %s" % str(e)[:120], "warning")
     payload["failed"] = failed[:300]
     payload["fx"] = fetch_fx()
     payload["mkt"] = fetch_market(last_complete_day())
